@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Review JobRadar scores and manage applications.">
+    <title>JobRadar Dashboard</title>
+    <link rel="stylesheet" href="app.css?v=20260917-2">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/dashboard/" aria-label="JobRadar dashboard">
+        <span class="brand-mark">JR</span>
+        <span>JobRadar</span>
+      </a>
+      <div class="runtime-health" aria-label="Runtime status">
+        <div class="health"><span id="health-dot"></span><span id="health-text">Checking API</span></div>
+        <div class="health"><span id="discovery-dot"></span><span id="discovery-text">Checking discovery</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">APPLICATION COMMAND CENTER</p>
+          <h1>Your best opportunities,<br>without the noise.</h1>
+          <p class="intro">Review qualified roles and keep every application moving.</p>
+        </div>
+        <button id="refresh" class="refresh" type="button">Refresh jobs</button>
+      </section>
+
+      <section class="metrics" aria-label="Job summary">
+        <article><span>Opportunities</span><strong id="metric-total">0</strong></article>
+        <article><span>Qualified</span><strong id="metric-qualified">0</strong></article>
+        <article><span>Applied</span><strong id="metric-applied">0</strong></article>
+        <article><span>Average score</span><strong id="metric-average">—</strong></article>
+      </section>
+
+      <section class="url-scorer" aria-labelledby="url-scorer-title">
+        <div class="url-scorer-copy">
+          <p class="eyebrow">QUICK SCORE</p>
+          <h2 id="url-scorer-title">Score a job from its link</h2>
+          <p>Paste a public job page. JobRadar will read it, choose the best resume, score it, and add it below.</p>
+        </div>
+        <form id="url-score-form" class="url-score-form">
+          <label for="job-url" class="sr-only">Job posting URL</label>
+          <input id="job-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://company.com/jobs/role" required>
+          <button id="score-url" type="submit">Score job</button>
+        </form>
+        <div id="url-score-result" class="url-score-result hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="workspace">
+        <a class="outlook-link" href="outlook.html#automatic-shortlist"><span><strong>Your automatic shortlist & monthly plan</strong><br>LA and US-remote matches, chosen for your experience level.</span><span>Review my matches →</span></a>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter by status">
+            <button class="filter active" data-status="ALL" type="button">All</button>
+            <button class="filter" data-status="QUALIFIED" type="button">Qualified</button>
+            <button class="filter" data-status="DISCOVERED" type="button">New</button>
+            <button class="filter" data-status="VIEWED" type="button">Viewed</button>
+            <button class="filter" data-status="APPLIED" type="button">Applied</button>
+            <button class="filter" data-status="SKIPPED" type="button">Skipped</button>
+          </div>
+          <label class="search">
+            <span class="sr-only">Search jobs</span>
+            <input id="search" type="search" placeholder="Search role or company">
+          </label>
+        </div>
+
+        <div id="notice" class="notice hidden" role="status"></div>
+        <div id="jobs" class="jobs" aria-live="polite"></div>
+        <div id="empty" class="empty hidden">
+          <strong>No matching jobs</strong>
+          <p>Paste a job link above or score the active page with the browser extension.</p>
+        </div>
+      </section>
+    </main>
+
+    <template id="job-template">
+      <article class="job-card">
+        <div class="score"><strong></strong><span>FIT</span></div>
+        <div class="job-main">
+          <div class="job-heading">
+            <div><p class="company"></p><h2></h2></div>
+            <span class="status"></span>
+          </div>
+          <p class="job-location"></p>
+          <p class="resume-note"><span>USE RESUME</span><strong></strong></p>
+          <div class="signals"></div>
+          <p class="rationale"></p>
+          <div class="actions">
+            <a class="open-job" target="_blank" rel="noopener noreferrer">Open job</a>
+            <button class="outreach-button" type="button">Outreach details</button>
+            <button data-action="VIEWED" type="button">Mark viewed</button>
+            <button data-action="APPLIED" type="button">Applied</button>
+            <button data-action="SKIPPED" type="button">Skip</button>
+            <button class="delete-job" type="button">Delete</button>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <div id="outreach-overlay" class="outreach-overlay hidden" aria-hidden="true">
+      <aside class="outreach-panel" role="dialog" aria-modal="true" aria-labelledby="outreach-title">
+        <header class="outreach-header">
+          <div>
+            <p class="eyebrow">APPLICATION PLAYBOOK</p>
+            <h2 id="outreach-title">Outreach details</h2>
+            <p id="outreach-company" class="outreach-company"></p>
+          </div>
+          <button id="close-outreach" class="close-outreach" type="button" aria-label="Close outreach details">×</button>
+        </header>
+        <div id="outreach-loading" class="panel-notice">Loading outreach guidance…</div>
+        <div id="outreach-error" class="panel-notice error hidden" role="alert"></div>
+        <div id="outreach-content" class="outreach-content hidden">
+          <div class="outreach-meta">
+            <span id="outreach-score"></span>
+            <span id="outreach-resume"></span>
+            <span id="outreach-location"></span>
+          </div>
+          <div class="playbook-actions" aria-label="Application actions">
+            <a id="playbook-apply" target="_blank" rel="noopener noreferrer">Apply</a>
+            <button data-copy="outreach-recruiter" type="button">Recruiter Message</button>
+            <button data-copy="outreach-referral" type="button">Referral Request</button>
+            <button id="generate-cover-letter" type="button">Cover Letter</button>
+          </div>
+          <section id="cover-letter-section" class="cover-letter-section hidden">
+            <div class="section-heading">
+              <h3>Cover letter</h3>
+              <button id="copy-cover-letter" type="button">Copy</button>
+            </div>
+            <div id="cover-letter-status" class="contact-status" role="status"></div>
+            <textarea id="cover-letter-output" readonly aria-label="Generated cover letter"></textarea>
+          </section>
+          <section>
+            <h3>Strategy</h3>
+            <p id="outreach-strategy"></p>
+          </section>
+          <section>
+            <div class="section-heading"><h3>Recruiter message</h3><button data-copy="outreach-recruiter" type="button">Copy</button></div>
+            <p id="outreach-recruiter"></p>
+          </section>
+          <section>
+            <div class="section-heading"><h3>Referral request</h3><button data-copy="outreach-referral" type="button">Copy</button></div>
+            <p id="outreach-referral"></p>
+          </section>
+          <section>
+            <div class="section-heading"><h3>Cold email</h3><button data-copy="outreach-cold-email" type="button">Copy</button></div>
+            <p id="outreach-cold-email"></p>
+          </section>
+          <section>
+            <h3>Missing skills</h3>
+            <ul id="outreach-missing"></ul>
+          </section>
+          <section>
+            <h3>Questions to ask</h3>
+            <ul id="outreach-questions"></ul>
+          </section>
+          <section class="contact-section">
+            <div class="section-heading">
+              <div>
+                <h3>People to contact</h3>
+                <p class="contact-help">Public suggestions only. Verify current employment and role relevance before reaching out.</p>
+              </div>
+              <button id="find-contacts" type="button">Find people</button>
+            </div>
+            <div id="contact-status" class="contact-status" role="status"></div>
+            <div id="contact-results" class="contact-results"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+    <script src="app.js?v=20260917-2"></script>
+  </body>
+</html>
